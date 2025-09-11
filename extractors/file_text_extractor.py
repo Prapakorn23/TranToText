@@ -1,19 +1,26 @@
 import os
-from typing import Optional
+from typing import Optional, Tuple
 
 from extractors.pdf_text_extractor import extract_text_from_pdf_bytes
 from docx import Document
 import chardet
 
 
-def extract_text_from_upload(filename: str, file_bytes: bytes) -> str:
+def extract_text_from_upload(filename: str, file_bytes: bytes) -> Tuple[str, bool]:
+    """
+    Extract text from uploaded file.
+    Returns tuple of (extracted_text, is_ocr_used)
+    """
     ext = os.path.splitext(filename)[1].lower()
     if ext == ".pdf":
-        return extract_text_from_pdf_bytes(file_bytes)
+        text, is_ocr = extract_text_from_pdf_bytes(file_bytes)
+        return text, is_ocr
     if ext == ".docx":
-        return _extract_text_from_docx_bytes(file_bytes)
+        return _extract_text_from_docx_bytes(file_bytes), False
     if ext in (".txt", ".log", ".md"):
-        return _extract_text_from_plaintext_bytes(file_bytes)
+        return _extract_text_from_plaintext_bytes(file_bytes), False
+    if ext in (".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tiff"):
+        return _extract_text_from_image_bytes(file_bytes), True
     raise ValueError(f"ไม่รองรับประเภทไฟล์: {ext}")
 
 
@@ -33,3 +40,33 @@ def _extract_text_from_plaintext_bytes(file_bytes: bytes) -> str:
         return file_bytes.decode(encoding, errors="replace")
     except Exception:
         return file_bytes.decode("utf-8", errors="replace")
+
+
+def _extract_text_from_image_bytes(file_bytes: bytes) -> str:
+    """Extract text from image using OCR."""
+    try:
+        from PIL import Image
+        import pytesseract
+        from io import BytesIO
+        
+        # Load image from bytes
+        image = Image.open(BytesIO(file_bytes))
+        
+        # Convert to RGB if necessary
+        if image.mode != 'RGB':
+            image = image.convert('RGB')
+        
+        # Use pytesseract for OCR
+        # Try Thai first, then English
+        try:
+            text = pytesseract.image_to_string(image, lang='tha+eng')
+        except Exception:
+            # Fallback to English only
+            text = pytesseract.image_to_string(image, lang='eng')
+        
+        return text.strip()
+        
+    except ImportError:
+        raise ValueError("OCR libraries not installed. Please install: pip install Pillow pytesseract")
+    except Exception as e:
+        raise ValueError(f"OCR failed: {str(e)}")

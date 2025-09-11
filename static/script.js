@@ -1,22 +1,96 @@
 document.addEventListener('DOMContentLoaded', function () {
   var resetBtn = document.getElementById('resetBtn');
-  if (!resetBtn) return;
+  var fileInput = document.getElementById('file');
+  var fileLabel = document.querySelector('.file-label span');
+  var fileUploadArea = document.querySelector('.file-upload-area');
 
-  resetBtn.addEventListener('click', function () {
-    var form = document.getElementById('uploadForm');
-    var fileInput = document.getElementById('file');
-    var errorBox = document.getElementById('errorBox');
-    var resultSection = document.getElementById('resultSection');
-    var resultText = document.getElementById('resultText');
-    var summarySection = document.getElementById('summarySection');
+  // Handle file selection
+  if (fileInput) {
+    fileInput.addEventListener('change', function(e) {
+      var file = e.target.files[0];
+      if (file) {
+        fileLabel.textContent = '📄 ' + file.name;
+        fileLabel.style.color = 'var(--primary)';
+        fileUploadArea.classList.add('file-selected');
+      }
+    });
+  }
 
-    if (form) form.reset();
-    if (fileInput) fileInput.value = '';
-    if (errorBox) errorBox.style.display = 'none';
-    if (resultSection) resultSection.style.display = 'none';
-    if (resultText) resultText.value = '';
-    if (summarySection) summarySection.style.display = 'none';
-  });
+  // Drag and drop functionality
+  if (fileUploadArea) {
+    // Prevent default drag behaviors
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      fileUploadArea.addEventListener(eventName, preventDefaults, false);
+      document.body.addEventListener(eventName, preventDefaults, false);
+    });
+
+    // Highlight drop area when item is dragged over it
+    ['dragenter', 'dragover'].forEach(eventName => {
+      fileUploadArea.addEventListener(eventName, highlight, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      fileUploadArea.addEventListener(eventName, unhighlight, false);
+    });
+
+    // Handle dropped files
+    fileUploadArea.addEventListener('drop', handleDrop, false);
+
+    function preventDefaults(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    function highlight(e) {
+      fileUploadArea.classList.add('dragover');
+    }
+
+    function unhighlight(e) {
+      fileUploadArea.classList.remove('dragover');
+    }
+
+    function handleDrop(e) {
+      var dt = e.dataTransfer;
+      var files = dt.files;
+      
+      if (files.length > 0) {
+        fileInput.files = files;
+        var file = files[0];
+        fileLabel.textContent = '📄 ' + file.name;
+        fileLabel.style.color = 'var(--primary)';
+        fileUploadArea.classList.add('file-selected');
+        
+        // Trigger change event
+        var event = new Event('change', { bubbles: true });
+        fileInput.dispatchEvent(event);
+      }
+    }
+  }
+
+  // Handle reset button
+  if (resetBtn) {
+    resetBtn.addEventListener('click', function () {
+      var form = document.getElementById('uploadForm');
+      var errorBox = document.getElementById('errorBox');
+      var resultSection = document.getElementById('resultSection');
+      var resultText = document.getElementById('resultText');
+      var summarySection = document.getElementById('summarySection');
+
+      if (form) form.reset();
+      if (fileInput) fileInput.value = '';
+      if (fileLabel) {
+        fileLabel.textContent = 'เลือกไฟล์ (.pdf, .docx, .txt, .jpg, .png)';
+        fileLabel.style.color = '';
+      }
+      if (fileUploadArea) {
+        fileUploadArea.classList.remove('file-selected', 'dragover');
+      }
+      if (errorBox) errorBox.style.display = 'none';
+      if (resultSection) resultSection.style.display = 'none';
+      if (resultText) resultText.value = '';
+      if (summarySection) summarySection.style.display = 'none';
+    });
+  }
 });
 
 function summarizeText() {
@@ -24,30 +98,36 @@ function summarizeText() {
   var summarySection = document.getElementById('summarySection');
   var summaryText = document.getElementById('summaryText');
   var summarizeBtn = document.getElementById('summarizeBtn');
-  var thaiToggle = document.getElementById('thaiToggle');
-  var summaryTypeSelect = document.getElementById('summaryTypeSelect');
-  var modelTypeSelect = document.getElementById('modelTypeSelect');
+  var processingStats = document.getElementById('processingStats');
+  var summarySkeleton = document.getElementById('summarySkeleton');
 
   if (!resultText || !resultText.value.trim()) {
     alert('ไม่มีข้อความที่จะสรุป');
     return;
   }
 
-  // Show loading state
-  summarizeBtn.textContent = 'กำลังสรุป...';
+  // Show loading state with smooth animation
+  summarizeBtn.classList.add('loading');
+  summarizeBtn.innerHTML = '<span class="btn-icon">⏳</span>กำลังสรุป...';
   summarizeBtn.disabled = true;
   
-  // Show progress indicator
-  document.getElementById('progressIndicator').style.display = 'flex';
+  // Show summary section with skeleton loading
+  summarySection.style.display = 'block';
+  summarySkeleton.style.display = 'block';
+  summaryText.style.display = 'none';
+  
+  // Hide stats initially
+  if (processingStats) {
+    processingStats.style.display = 'none';
+  }
 
-  // Reset stats
-  document.getElementById('elapsedTime').textContent = '-';
-  document.getElementById('textLength').textContent = '-';
-  document.getElementById('summaryLength').textContent = '-';
-  document.getElementById('processingSpeed').textContent = '-';
-  document.getElementById('timeSaved').textContent = '-';
-  document.getElementById('compressionRatio').textContent = '-';
-  document.getElementById('efficiencyScore').textContent = '-';
+  // Smooth scroll to summary section
+  setTimeout(() => {
+    summarySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 100);
+
+  // Start timing
+  var startTime = Date.now();
 
   fetch('/summarize', {
     method: 'POST',
@@ -56,106 +136,55 @@ function summarizeText() {
     },
     body: JSON.stringify({
       text: resultText.value,
-      lang: (thaiToggle && thaiToggle.checked) ? 'th' : 'auto',
-      provider: 'auto',
-      summary_type: summaryTypeSelect.value,
-      model_type: modelTypeSelect.value
+      lang: 'auto'  // Auto-detect language
     })
   })
   .then(response => response.json())
   .then(data => {
     if (data.error) {
       alert('เกิดข้อผิดพลาด: ' + data.error);
+      // Hide skeleton on error
+      summarySkeleton.style.display = 'none';
+      summaryText.style.display = 'block';
     } else {
+      // Use API timing data if available, otherwise calculate client-side
+      var processingTime = data.processing_time || ((Date.now() - startTime) / 1000).toFixed(2) + ' วินาที';
+      
+      // Hide skeleton and show content with animation
+      summarySkeleton.style.display = 'none';
+      summaryText.style.display = 'block';
       summaryText.value = data.summary;
-      summarySection.style.display = 'block';
       
-      // Update statistics
-      document.getElementById('elapsedTime').textContent = data.elapsed_time + ' วินาที';
-      document.getElementById('textLength').textContent = data.text_length + ' ตัวอักษร';
-      document.getElementById('summaryLength').textContent = data.summary.length + ' ตัวอักษร';
-      
-      // Calculate processing speed
-      var speed = Math.round(data.text_length / data.elapsed_time);
-      document.getElementById('processingSpeed').textContent = speed + ' ตัวอักษร/วินาที';
-      
-      // Calculate time saved (assuming average reading speed of 200 words per minute)
-      var estimatedReadingTime = Math.round((data.text_length / 5) / 200 * 60); // 5 chars per word, 200 wpm
-      var timeSaved = Math.max(0, estimatedReadingTime - data.elapsed_time);
-      document.getElementById('timeSaved').textContent = timeSaved + ' วินาที';
-      
-      // Calculate compression ratio
-      var compressionRatio = Math.round((1 - data.summary.length / data.text_length) * 100);
-      document.getElementById('compressionRatio').textContent = compressionRatio + '%';
-      
-      // Calculate efficiency score (combination of speed and compression)
-      var efficiencyScore = Math.round((speed * compressionRatio) / 100);
-      document.getElementById('efficiencyScore').textContent = efficiencyScore + ' คะแนน';
-      
-      // Save to history with enhanced data
-      var filename = document.querySelector('.result-header h2').textContent.replace('ผลลัพธ์: ', '');
-      var historyItem = {
-        filename: filename,
-        elapsed_time: data.elapsed_time,
-        text_length: data.text_length,
-        summary_length: data.summary.length,
-        speed: speed,
-        timestamp: new Date().toLocaleString('th-TH'),
-        summary_type: data.summary_type,
-        model_type: data.model_type,
-        compression_ratio: compressionRatio,
-        time_saved: timeSaved
-      };
-      
-      var history = JSON.parse(localStorage.getItem('summaryHistory') || '[]');
-      history.unshift(historyItem);
-      if (history.length > 10) history.pop(); // Keep only last 10 items
-      localStorage.setItem('summaryHistory', JSON.stringify(history));
+      // Show processing stats with animation
+      if (processingStats) {
+        document.getElementById('processingTime').textContent = processingTime;
+        processingStats.style.display = 'flex';
+        
+        // Animate stats appearance
+        setTimeout(() => {
+          processingStats.style.opacity = '1';
+          processingStats.style.transform = 'translateY(0)';
+        }, 200);
+      }
     }
   })
   .catch(error => {
     alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + error);
+    // Hide skeleton on error
+    summarySkeleton.style.display = 'none';
+    summaryText.style.display = 'block';
   })
   .finally(() => {
-    summarizeBtn.textContent = 'สรุปข้อความ';
+    // Reset button state
+    summarizeBtn.classList.remove('loading');
+    summarizeBtn.innerHTML = '<span class="btn-icon">🤖</span>สรุปด้วย AI';
     summarizeBtn.disabled = false;
-    
-    // Hide progress indicator
-    document.getElementById('progressIndicator').style.display = 'none';
   });
-}
-
-function showSummaryHistory() {
-  var history = JSON.parse(localStorage.getItem('summaryHistory') || '[]');
-  
-  if (history.length === 0) {
-    alert('ยังไม่มีประวัติการสรุป');
-    return;
-  }
-  
-  var historyText = 'ประวัติการสรุปล่าสุด:\n\n';
-  history.forEach(function(item, index) {
-    historyText += `${index + 1}. ${item.filename}\n`;
-    historyText += `   เวลา: ${item.elapsed_time} วินาที\n`;
-    historyText += `   ความยาว: ${item.text_length} ตัวอักษร\n`;
-    historyText += `   ความเร็ว: ${item.speed} ตัวอักษร/วินาที\n`;
-    historyText += `   อัตราการบีบอัด: ${item.compression_ratio || 'N/A'}%\n`;
-    historyText += `   ประหยัดเวลา: ${item.time_saved || 'N/A'} วินาที\n`;
-    if (item.summary_type) {
-      historyText += `   ประเภทสรุป: ${item.summary_type}\n`;
-    }
-    if (item.model_type) {
-      historyText += `   ประเภทโมเดล: ${item.model_type}\n`;
-    }
-    historyText += `   วันที่: ${item.timestamp}\n\n`;
-  });
-  
-  alert(historyText);
 }
 
 function downloadSummary() {
   var summaryText = document.getElementById('summaryText');
-  var filename = document.querySelector('.result-header h2').textContent.replace('ผลลัพธ์: ', '');
+  var filename = document.querySelector('.file-info h2').textContent.replace('📄 ', '');
 
   if (!summaryText || !summaryText.value.trim()) {
     alert('ไม่มีข้อความสรุปที่จะดาวน์โหลด');
@@ -191,6 +220,50 @@ function downloadSummary() {
   .catch(error => {
     alert('เกิดข้อผิดพลาด: ' + error);
   });
+}
+
+function copyToClipboard(textareaId) {
+  var textarea = document.getElementById(textareaId);
+  if (!textarea || !textarea.value.trim()) {
+    alert('ไม่มีข้อความที่จะคัดลอก');
+    return;
+  }
+
+  textarea.select();
+  textarea.setSelectionRange(0, 99999); // For mobile devices
+
+  try {
+    document.execCommand('copy');
+    // Show temporary success message
+    var button = event.target.closest('button');
+    var originalText = button.innerHTML;
+    button.innerHTML = '<span class="btn-icon">✅</span>คัดลอกแล้ว';
+    button.style.background = 'rgba(34, 197, 94, 0.2)';
+    button.style.color = '#22c55e';
+    
+    setTimeout(() => {
+      button.innerHTML = originalText;
+      button.style.background = '';
+      button.style.color = '';
+    }, 2000);
+  } catch (err) {
+    // Fallback for modern browsers
+    navigator.clipboard.writeText(textarea.value).then(() => {
+      var button = event.target.closest('button');
+      var originalText = button.innerHTML;
+      button.innerHTML = '<span class="btn-icon">✅</span>คัดลอกแล้ว';
+      button.style.background = 'rgba(34, 197, 94, 0.2)';
+      button.style.color = '#22c55e';
+      
+      setTimeout(() => {
+        button.innerHTML = originalText;
+        button.style.background = '';
+        button.style.color = '';
+      }, 2000);
+    }).catch(() => {
+      alert('ไม่สามารถคัดลอกข้อความได้');
+    });
+  }
 }
 
 

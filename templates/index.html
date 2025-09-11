@@ -8,128 +8,131 @@
   </head>
   <body>
     <main class="container">
-      <h1>PDF to Text Converter & Summarizer</h1>
-      <p class="subtitle">อัปโหลดไฟล์ของคุณเพื่อแปลงเป็นข้อความ และสรุปเนื้อหาให้อ่านง่ายในไม่กี่คลิก</p>
-      <div class="badges">
-        <span class="badge">รองรับ: PDF / DOCX / TXT</span>
-        <span class="badge">OCR สำหรับไฟล์สแกน</span>
-        <span class="badge">สรุปผลแบบเล่าเรื่อง</span>
-        <span class="badge">AI พร้อมสถิติ</span>
-      </div>
-
-      <div class="usage-tips">
-        <h3>คำแนะนำการใช้งาน:</h3>
-        <div class="tips-grid">
-          <div class="tip-item">
-            <strong>สรุปสั้นกระชับ:</strong> เหมาะสำหรับข้อความยาว ต้องการสรุปเร็ว
-          </div>
-          <div class="tip-item">
-            <strong>สรุปทั่วไป:</strong> สมดุลระหว่างความเร็วและคุณภาพ
-          </div>
-          <div class="tip-item">
-            <strong>สรุปรายละเอียด:</strong> เหมาะสำหรับเอกสารสำคัญ ต้องการความแม่นยำ
-          </div>
-          <div class="tip-item">
-            <strong>โมเดลความเร็วสูง:</strong> ประมวลผลเร็ว แต่คุณภาพปานกลาง
-          </div>
-          <div class="tip-item">
-            <strong>โมเดลคุณภาพสูง:</strong> คุณภาพดี แต่ใช้เวลามากกว่า
-          </div>
+      <div class="header-section">
+        <h1>PDF to Text Converter & Summarizer</h1>
+        <p class="subtitle">อัปโหลดไฟล์ของคุณเพื่อแปลงเป็นข้อความ และสรุปเนื้อหาให้อ่านง่ายในไม่กี่คลิก</p>
+        <div class="badges">
+          <span class="badge">📄 รองรับ: PDF / DOCX / TXT</span>
+          <span class="badge">🖼️ รองรับ: JPG / PNG / GIF</span>
+          <span class="badge">🔍 OCR สำหรับไฟล์สแกน</span>
+          <span class="badge">🤖 สรุปเนื้อหาสาระสำคัญ</span>
         </div>
       </div>
 
-      <form class="upload-form" id="uploadForm" action="/extract" method="post" enctype="multipart/form-data">
-        <label class="file-label" for="file">เลือกไฟล์ (.pdf, .docx, .txt)</label>
-        <input id="file" name="file" type="file" accept="application/pdf,.docx,text/plain,.txt" required />
-        <div class="helper">ระบบจะตรวจจับอัตโนมัติหากเป็นไฟล์สแกน และใช้ OCR เพื่ออ่านข้อความ</div>
+      <div class="upload-section">
+        <form class="upload-form" id="uploadForm" action="/extract" method="post" enctype="multipart/form-data">
+          <div class="file-upload-area">
+            <input id="file" name="file" type="file" accept="application/pdf,.docx,text/plain,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/jpg,image/png,image/gif,image/bmp,image/tiff" required />
+            <label class="file-label" for="file">
+              <div class="upload-icon">📁</div>
+              <span>เลือกไฟล์ (.pdf, .docx, .txt, .jpg, .png)</span>
+            </label>
+            <div class="helper">รองรับไฟล์เอกสารและรูปภาพ | ระบบจะใช้ OCR อัตโนมัติสำหรับไฟล์รูปภาพและ PDF สแกน</div>
+          </div>
 
-        <div class="actions">
-          <button class="btn" type="submit">แปลงเป็นข้อความ</button>
-          <button class="btn outline" name="download" value="1" type="submit">ดาวน์โหลด .txt</button>
-          <button class="btn outline" id="resetBtn" type="button">ล้าง</button>
-        </div>
-      </form>
+          <div class="actions">
+            <button class="btn primary" type="submit">
+              <span class="btn-icon">🔄</span>
+              แปลงเป็นข้อความ
+            </button>
+            <button class="btn outline" name="download" value="1" type="submit">
+              <span class="btn-icon">💾</span>
+              ดาวน์โหลด .txt
+            </button>
+            <button class="btn ghost" id="resetBtn" type="button">
+              <span class="btn-icon">🗑️</span>
+              ล้าง
+            </button>
+          </div>
+        </form>
+      </div>
 
       {% if error_message %}
       <div id="errorBox" class="alert error">{{ error_message }}</div>
       {% endif %}
 
       {% if extracted_text %}
-      <section id="resultSection" class="result">
+      <section id="resultSection" class="result-section">
         <div class="result-header">
-          <h2>ผลลัพธ์: {{ filename }}</h2>
+          <div class="file-info">
+            <h2>📄 {{ filename }}</h2>
+            <span class="file-size">{{ extracted_text|length }} ตัวอักษร</span>
+          </div>
           <div class="summary-controls">
-            <button class="btn outline" id="summarizeBtn" onclick="summarizeText()">สรุปข้อความ</button>
-            <div id="progressIndicator" class="progress-indicator" style="display: none;">
-              <div class="progress-bar">
-                <div class="progress-fill"></div>
-              </div>
-              <span class="progress-text">กำลังประมวลผล...</span>
-            </div>
-            <label class="badge" style="cursor:pointer;">
-              <input id="thaiToggle" type="checkbox" style="margin-right:6px; vertical-align:middle;"> สรุปเป็นภาษาไทย
-            </label>
-            <select id="summaryTypeSelect" class="summary-select">
-              <option value="general" selected>สรุป: ทั่วไป</option>
-              <option value="concise">สรุป: สั้นกระชับ</option>
-              <option value="detailed">สรุป: รายละเอียด</option>
-            </select>
-            <select id="modelTypeSelect" class="summary-select">
-              <option value="auto" selected>โมเดล: อัตโนมัติ</option>
-              <option value="fast">โมเดล: ความเร็วสูง</option>
-              <option value="quality">โมเดล: คุณภาพสูง</option>
-            </select>
+            <button class="btn primary" id="summarizeBtn" onclick="summarizeText()">
+              <span class="btn-icon">🤖</span>
+              สรุปด้วย AI
+            </button>
           </div>
         </div>
-        <textarea id="resultText" readonly rows="18">{{ extracted_text }}</textarea>
+        
+        <div class="text-content">
+          <div class="content-header">
+            <h3>📝 ข้อความที่แปลงได้</h3>
+            <div class="text-actions">
+              <button class="btn ghost small" onclick="copyToClipboard('resultText')">
+                <span class="btn-icon">📋</span>
+                คัดลอก
+              </button>
+            </div>
+          </div>
+          
+          <!-- OCR Status -->
+          {% if ocr_used %}
+          <div id="ocrStatus" class="ocr-status">
+            <div class="ocr-info">
+              <span class="ocr-icon">🔍</span>
+              <span class="ocr-text">ข้อความนี้ถูกแปลงด้วย OCR</span>
+            </div>
+          </div>
+          {% endif %}
+          
+          <textarea id="resultText" readonly rows="18">{{ extracted_text }}</textarea>
+        </div>
         
         <div id="summarySection" class="summary-section" style="display: none;">
-          <h3>สรุปข้อความ</h3>
-          <div class="summary-stats">
-            <span class="stat-item">
-              <span class="stat-label">เวลาที่ใช้:</span>
-              <span id="elapsedTime" class="stat-value">-</span>
-            </span>
-            <span class="stat-item">
-              <span class="stat-label">ความยาวข้อความ:</span>
-              <span id="textLength" class="stat-value">-</span>
-            </span>
-            <span class="stat-item">
-              <span class="stat-label">ความยาวสรุป:</span>
-              <span id="summaryLength" class="stat-value">-</span>
-            </span>
-            <span class="stat-item">
-              <span class="stat-label">ความเร็ว:</span>
-              <span id="processingSpeed" class="stat-value">-</span>
-            </span>
-            <span class="stat-item">
-              <span class="stat-label">ประหยัดเวลา:</span>
-              <span id="timeSaved" class="stat-value">-</span>
-            </span>
-            <span class="stat-item">
-              <span class="stat-label">อัตราการบีบอัด:</span>
-              <span id="compressionRatio" class="stat-value">-</span>
-            </span>
-            <span class="stat-item">
-              <span class="stat-label">ประสิทธิภาพ:</span>
-              <span id="efficiencyScore" class="stat-value">-</span>
-            </span>
+          <div class="content-header">
+            <h3>✨ สรุปข้อความ</h3>
+            <div class="text-actions">
+              <button class="btn ghost small" onclick="copyToClipboard('summaryText')">
+                <span class="btn-icon">📋</span>
+                คัดลอก
+              </button>
+              <button class="btn outline small" onclick="downloadSummary()">
+                <span class="btn-icon">💾</span>
+                ดาวน์โหลด
+              </button>
+            </div>
           </div>
+          
+          <div class="processing-stats" id="processingStats" style="display: none;">
+            <div class="stat-item">
+              <span class="stat-label">⏱️ เวลาประมวลผล:</span>
+              <span class="stat-value" id="processingTime">-</span>
+            </div>
+          </div>
+          
+          <!-- Skeleton Loading -->
+          <div id="summarySkeleton" class="skeleton-loading" style="display: none;">
+            <div class="skeleton skeleton-text long"></div>
+            <div class="skeleton skeleton-text medium"></div>
+            <div class="skeleton skeleton-text long"></div>
+            <div class="skeleton skeleton-text short"></div>
+            <div class="skeleton skeleton-text medium"></div>
+          </div>
+          
           <textarea id="summaryText" readonly rows="8"></textarea>
-          <div class="summary-actions">
-            <button class="btn outline" onclick="downloadSummary()">ดาวน์โหลดสรุป</button>
-            <button class="btn ghost" onclick="showSummaryHistory()">ประวัติการสรุป</button>
-          </div>
         </div>
       </section>
       {% endif %}
 
       <footer>
-        <p>รองรับภาษาไทยและภาษาอังกฤษ (ขึ้นกับคุณภาพ PDF) | รองรับ PDF จากการสแกนด้วย OCR</p>
+        <div class="footer-content">
+          <p>🚀 Data Science Lab</p>
+          <p>รองรับภาษาไทยและภาษาอังกฤษ | รองรับ PDF จากการสแกนด้วย OCR</p>
+        </div>
       </footer>
     </main>
     <script src="/static/script.js"></script>
   </body>
   </html>
-
-

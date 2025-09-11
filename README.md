@@ -5,8 +5,9 @@
 ## ✨ คุณสมบัติหลัก
 
 - 📄 **แปลงไฟล์**: PDF, DOCX, TXT → ข้อความล้วน
-- 🔍 **OCR**: รองรับไฟล์สแกน (รูปภาพ)
-- 🤖 **สรุป AI**: เลือกได้ระหว่าง ChatGPT หรือโมเดลภายในเครื่อง
+- 🖼️ **แปลงรูปภาพ**: JPG, PNG, GIF, BMP, TIFF → ข้อความด้วย OCR
+- 🔍 **OCR อัตโนมัติ**: รองรับไฟล์สแกนและรูปภาพ
+- 🤖 **สรุป AI**: ใช้ SCB10X/typhoon-7b model ผ่าน FastAPI
 - 🌏 **ภาษา**: รองรับไทยและอังกฤษ
 - 💾 **ดาวน์โหลด**: บันทึกผลลัพธ์เป็นไฟล์ .txt
 
@@ -15,7 +16,7 @@
 ### ขั้นตอนที่ 1: ติดตั้งโปรแกรม
 ```powershell
 # เปิด PowerShell ในโฟลเดอร์โปรเจกต์
-cd C:\Users\praph\Desktop\Pdf___
+cd C:\Users\praph\Desktop\pdf2text
 
 # สร้างและเปิดใช้งาน virtual environment
 python -m venv .venv
@@ -26,22 +27,20 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### ขั้นตอนที่ 2: ตั้งค่า OpenAI (ทางเลือก)
-หากต้องการใช้ ChatGPT สรุป:
-
-**วิธีที่ 1: ไฟล์ .env**
-```bash
-# สร้างไฟล์ .env ในโฟลเดอร์โปรเจกต์
-OPENAI_API_KEY=your_openai_api_key_here
+### ขั้นตอนที่ 2: รัน Typhoon API Service
+```powershell
+# รัน Typhoon API service (ใน terminal แรก)
+python run_typhoon_api.py
 ```
 
-**วิธีที่ 2: ตั้งค่าชั่วคราว**
+หรือใช้ batch script:
 ```powershell
-$env:OPENAI_API_KEY="your_openai_api_key_here"
+run_typhoon_api.bat
 ```
 
-### ขั้นตอนที่ 3: รันแอป
+### ขั้นตอนที่ 3: รัน Flask App
 ```powershell
+# รัน Flask app (ใน terminal ที่สอง)
 python app.py
 ```
 
@@ -55,7 +54,7 @@ python app.py
 - ระบบจะแสดงข้อความที่แปลงได้
 
 ### 2. สรุปข้อความ
-- เลือก "โมเดล: ChatGPT" (ถ้ามีคีย์) หรือ "โมเดล: ภายในเครื่อง"
+- เลือก "โมเดล: Typhoon" (แนะนำ) หรือ "โมเดล: ภายในเครื่อง"
 - ติ๊ก "สรุปเป็นภาษาไทย" (ถ้าต้องการ)
 - กด "สรุปข้อความ"
 - ระบบจะแสดงสรุปแบบเล่าเรื่อง
@@ -66,52 +65,71 @@ python app.py
 
 ## 🔧 การแก้ไขปัญหา
 
-### ❌ ปัญหา: ไม่สามารถเรียกใช้ OpenAI ได้
-**สาเหตุ**: ไม่มีคีย์หรือคีย์ไม่ถูกต้อง
+### ❌ ปัญหา: Typhoon API ไม่ทำงาน
+**สาเหตุ**: API service ไม่ได้รัน
 **แก้ไข**:
-1. ตรวจสอบไฟล์ `.env` มี `OPENAI_API_KEY=your_key`
-2. ทดสอบ: `python -m Testapi.testapi`
-3. ตรวจสอบอินเทอร์เน็ต
+1. ตรวจสอบว่า Typhoon API service รันอยู่ที่ port 8000
+2. ทดสอบ: `curl http://localhost:8000/health`
+3. รันใหม่: `python run_typhoon_api.py`
+
+### ❌ ปัญหา: โมเดลโหลดช้า
+**สาเหตุ**: ครั้งแรกจะโหลด model จาก internet (ประมาณ 7B parameters)
+**แก้ไข**: รอสักครู่ model จะถูก cache ไว้
 
 ### ❌ ปัญหา: OCR ไม่ทำงาน
-**สาเหตุ**: ไม่ติดตั้ง Tesseract
+**สาเหตุ**: ไม่ติดตั้ง Tesseract OCR
 **แก้ไข**:
-1. ดาวน์โหลด Tesseract OCR
-2. เพิ่มลงใน PATH
-3. ติดตั้งภาษาไทย
 
-### ❌ ปัญหา: โมเดลไม่โหลด
-**สาเหตุ**: RAM ไม่พอ
-**แก้ไข**: ใช้ "โมเดล: ภายในเครื่อง" แทน
+**Windows:**
+1. ดาวน์โหลด [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki)
+2. ติดตั้งและเพิ่มลง PATH
+3. รีสตาร์ท PowerShell/Command Prompt
+
+**macOS:**
+```bash
+brew install tesseract tesseract-lang
+```
+
+**Ubuntu/Debian:**
+```bash
+sudo apt-get install tesseract-ocr tesseract-ocr-tha
+```
+
+**การทดสอบ:**
+```bash
+tesseract --version
+```
 
 ## 📁 โครงสร้างไฟล์
 
 ```
-Pdf___/
-├── app.py                    # แอปหลัก
+pdf2text/
+├── app.py                    # Flask app หลัก
+├── run_typhoon_api.py        # Typhoon API service
+├── run_typhoon_api.bat       # Batch script สำหรับ Windows
+├── test_typhoon_api.py       # Test script สำหรับ Typhoon API
 ├── requirements.txt          # รายการแพ็กเกจ
-├── .env                      # คีย์ API (สร้างเอง)
-├── apis/                     # API สำหรับ OpenAI
+├── apis/                     # API services
+│   ├── typhoon_summarizer_api.py # FastAPI Typhoon service
+│   └── typhoon_client.py     # Typhoon API client
 ├── extractors/               # แปลงไฟล์เป็นข้อความ
 ├── summarizers/              # สรุปข้อความด้วย AI
 ├── templates/                # หน้าเว็บ
-├── static/                   # CSS และ JavaScript
-└── Testapi/                  # ทดสอบ API
+└── static/                   # CSS และ JavaScript
 ```
 
 ## 🧪 ทดสอบระบบ
 
-### ทดสอบ OpenAI API
+### ทดสอบ Typhoon API
 ```powershell
-python -m Testapi.testapi
-```
+# ตรวจสอบ health
+curl http://localhost:8000/health
 
-**ผลลัพธ์ที่ควรได้**:
-```
-Testing OpenAI API...
-OPENAI_API_KEY set: True
-Client ready? True
-Summary result: [สรุปข้อความภาษาไทย]
+# ทดสอบสรุป
+curl -X POST "http://localhost:8000/summarize" -H "Content-Type: application/json" -d "{\"text\":\"ทดสอบข้อความภาษาไทย\"}"
+
+# หรือใช้ test script
+python test_typhoon_api.py
 ```
 
 ### ทดสอบโมเดลภายในเครื่อง
@@ -123,38 +141,43 @@ python -c "from summarizers.text_summarizer import summarize_text; print(summari
 
 ### หลัก
 - `Flask` - เว็บแอป
+- `FastAPI` - Typhoon API service
 - `PyMuPDF` - อ่าน PDF
 - `python-docx` - อ่าน DOCX
 - `chardet` - ตรวจจับ encoding
 
 ### AI/ML
-- `transformers` - โมเดล AI
+- `transformers` - Typhoon model
 - `torch` - PyTorch
-- `openai` - ChatGPT API
+- `accelerate` - Model acceleration
+- `bitsandbytes` - Memory optimization
+- `requests` - HTTP client
 
-### OCR
-- `pytesseract` - Tesseract
+### OCR และ Image Processing
+- `pytesseract` - Tesseract OCR engine
 - `pdf2image` - แปลง PDF เป็นรูป
 - `Pillow` - จัดการรูปภาพ
+- `opencv-python` - ประมวลผลภาพขั้นสูง
 
 ## 🔒 ความปลอดภัย
 
-- คีย์ API เก็บในไฟล์ `.env` (ไม่ขึ้น git)
 - ตรวจสอบนามสกุลไฟล์ก่อนอัปโหลด
 - ไม่แสดงข้อมูลภายในในข้อความ error
+- API service รันแยกจาก web app
 
 ## 💡 เคล็ดลับ
 
 1. **ไฟล์สแกน**: ใช้ OCR อัตโนมัติเมื่อไม่พบข้อความ
 2. **ภาษาไทย**: ตรวจจับอัตโนมัติจากตัวอักษรไทย
 3. **ข้อความยาว**: สรุปเป็นหลายส่วนอัตโนมัติ
-4. **Fallback**: หาก ChatGPT ไม่ทำงาน จะใช้โมเดลภายในเครื่อง
+4. **Typhoon Model**: ใช้ SCB10X/typhoon-7b ที่มีประสิทธิภาพสูงและรองรับภาษาไทยได้ดี
+5. **API Service**: แยก service ทำให้ระบบเสถียรกว่า
 
 ## 🆘 สนับสนุน
 
 หากมีปัญหา:
 1. ตรวจสอบ error ในคอนโซล
-2. รัน `python -m Testapi.testapi` เพื่อทดสอบ API
-3. ตรวจสอบไฟล์ `.env` และคีย์ API
+2. ตรวจสอบว่า Typhoon API service รันอยู่
+3. ทดสอบ API: `curl http://localhost:8000/health`
 4. ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต
 

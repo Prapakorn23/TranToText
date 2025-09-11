@@ -8,9 +8,9 @@ from io import BytesIO
 sys.path.insert(0, os.path.dirname(__file__))
 
 from extractors.file_text_extractor import extract_text_from_upload
-from summarizers.text_summarizer import summarize_text, summarize_text_enhanced
+from summarizers.text_summarizer import summarize_text
 
-# Load .env if present (for OPENAI_API_KEY etc.)
+# Load .env if present (for TYPHOON_API_KEY etc.)
 try:
 	from dotenv import load_dotenv  # type: ignore
 	load_dotenv()
@@ -20,6 +20,13 @@ except Exception:
 
 def create_app() -> Flask:
     app = Flask(__name__, static_folder="static", template_folder="templates")
+
+    # Limit upload size to 20MB
+    app.config['MAX_CONTENT_LENGTH'] = 20 * 1024 * 1024
+
+    @app.errorhandler(413)
+    def request_entity_too_large(e):  # type: ignore
+        return render_template("index.html", extracted_text=None, filename=None, error_message="ขนาดไฟล์เกิน 20MB กรุณาเลือกไฟล์ที่เล็กกว่า", summary=None), 413
 
     @app.route("/", methods=["GET"]) 
     def index():
@@ -43,9 +50,9 @@ def create_app() -> Flask:
         try:
             file_bytes = file.read()
             if not file_bytes:
-                return render_template("index.html", extracted_text=None, filename=None, error_message="ไฟล์ว่างหรือไม่สามารถอ่านได้", summary=None)
+                return render_template("index.html", extracted_text=None, filename=None, error_message="ไฟล์ว่างหรือไม่สามารถอ่านได้", summary=None, ocr_used=False)
 
-            extracted_text = extract_text_from_upload(file.filename, file_bytes)
+            extracted_text, ocr_used = extract_text_from_upload(file.filename, file_bytes)
 
             if request.form.get("download") == "1":
                 download_name = os.path.splitext(file.filename)[0] + ".txt"
@@ -58,7 +65,9 @@ def create_app() -> Flask:
                     download_name=download_name,
                 )
 
-            return render_template("index.html", extracted_text=extracted_text, filename=file.filename, error_message=None, summary=None)
+            return render_template("index.html", extracted_text=extracted_text, filename=file.filename, error_message=None, summary=None, ocr_used=ocr_used)
+        except ValueError as ve:
+            return render_template("index.html", extracted_text=None, filename=None, error_message=str(ve), summary=None)
         except Exception as exc:  # pylint: disable=broad-except
             return render_template("index.html", extracted_text=None, filename=None, error_message=f"เกิดข้อผิดพลาด: {exc}", summary=None)
 
@@ -69,33 +78,21 @@ def create_app() -> Flask:
             text = data.get("text", "")
             lang = data.get("lang", "auto")
             provider = data.get("provider", "auto")
-            summary_type = data.get("summary_type", "general")
-            model_type = data.get("model_type", "auto")
             
             if not text:
                 return jsonify({"error": "ไม่พบข้อความที่จะสรุป"}), 400
             
-            # เริ่มนับเวลา
+            # เริ่มจับเวลาการประมวลผล
             start_time = time.time()
+            summary = summarize_text(text, lang=lang, provider=provider)
+            end_time = time.time()
             
-            # ใช้ enhanced summarization
-            summary = summarize_text_enhanced(
-                text, 
-                lang=lang, 
-                provider=provider, 
-                summary_type=summary_type,
-                model_type=model_type
-            )
-            
-            # คำนวณเวลาที่ใช้
-            elapsed_time = time.time() - start_time
+            # คำนวณเวลาการประมวลผล
+            processing_time = end_time - start_time
             
             return jsonify({
                 "summary": summary,
-                "elapsed_time": round(elapsed_time, 2),
-                "text_length": len(text),
-                "summary_type": summary_type,
-                "model_type": model_type
+                "processing_time": f"{processing_time:.2f} วินาที"
             })
             
         except Exception as exc:
@@ -130,4 +127,3 @@ def create_app() -> Flask:
 if __name__ == "__main__":
     app = create_app()
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=True)
-
