@@ -2,20 +2,42 @@
 <html lang="th">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>PDF to Text Converter & Summarizer</title>
+    <meta name="description" content="แปลงไฟล์ PDF, DOCX, รูปภาพเป็นข้อความ และสรุปเนื้อหาด้วย AI อัตโนมัติ" />
+    <meta name="keywords" content="PDF, DOCX, OCR, AI, สรุป, แปลงข้อความ" />
     <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   </head>
   <body>
     <main class="container">
       <div class="header-section">
-        <h1>PDF to Text Converter & Summarizer</h1>
-        <p class="subtitle">อัปโหลดไฟล์ของคุณเพื่อแปลงเป็นข้อความ และสรุปเนื้อหาให้อ่านง่ายในไม่กี่คลิก</p>
-        <div class="badges">
-          <span class="badge">📄 รองรับ: PDF / DOCX / TXT</span>
-          <span class="badge">🖼️ รองรับ: JPG / PNG / GIF</span>
-          <span class="badge">🔍 OCR สำหรับไฟล์สแกน</span>
-          <span class="badge">🤖 สรุปเนื้อหาสาระสำคัญ</span>
+        <div class="header-content">
+          <h1>
+            <span class="gradient-text">PDF to Text Converter</span>
+            <span class="subtitle-small">& Summarizer</span>
+          </h1>
+          <p class="subtitle">อัปโหลดไฟล์ของคุณเพื่อแปลงเป็นข้อความ และสรุปเนื้อหาให้อ่านง่ายในไม่กี่คลิก</p>
+          <div class="badges">
+            <span class="badge">
+              <span class="badge-icon">📄</span>
+              <span>PDF / DOCX / TXT</span>
+            </span>
+            <span class="badge">
+              <span class="badge-icon">🖼️</span>
+              <span>JPG / PNG / GIF</span>
+            </span>
+            <span class="badge">
+              <span class="badge-icon">🔍</span>
+              <span>OCR อัตโนมัติ</span>
+            </span>
+            <span class="badge">
+              <span class="badge-icon">🤖</span>
+              <span>AI สรุปเนื้อหา</span>
+            </span>
+          </div>
         </div>
       </div>
 
@@ -24,25 +46,62 @@
           <div class="file-upload-area">
             <input id="file" name="file" type="file" accept="application/pdf,.docx,text/plain,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/jpg,image/png,image/gif,image/bmp,image/tiff" required />
             <label class="file-label" for="file">
-              <div class="upload-icon">📁</div>
-              <span>เลือกไฟล์ (.pdf, .docx, .txt, .jpg, .png)</span>
+              <div class="upload-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.89 22 5.99 22H18C19.1 22 20 21.1 20 20V8L14 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M14 2V8H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M16 13H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M16 17H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M10 9H9H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="upload-text">
+                <span class="upload-title">เลือกไฟล์หรือลากมาวางที่นี่</span>
+                <span class="upload-subtitle">รองรับ PDF, DOCX, TXT, JPG, PNG, GIF</span>
+              </div>
             </label>
-            <div class="helper">รองรับไฟล์เอกสารและรูปภาพ | ระบบจะใช้ OCR อัตโนมัติสำหรับไฟล์รูปภาพและ PDF สแกน</div>
+            <div class="helper">
+              <span class="helper-icon">💡</span>
+              <span>ระบบจะใช้ OCR อัตโนมัติสำหรับไฟล์รูปภาพและ PDF สแกน</span>
+            </div>
           </div>
 
           <div class="actions">
-            <button class="btn primary" type="submit">
-              <span class="btn-icon">🔄</span>
-              แปลงเป็นข้อความ
+            <button class="btn primary" type="submit" id="convertBtn">
+              <span class="btn-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M3 12A9 9 0 0 1 12 3A9 9 0 0 1 21 12A9 9 0 0 1 12 21A9 9 0 0 1 3 12Z" stroke="currentColor" stroke-width="2"/>
+                  <path d="M12 3V12L16.5 16.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span>แปลงเป็นข้อความ</span>
             </button>
-            <button class="btn outline" name="download" value="1" type="submit">
-              <span class="btn-icon">💾</span>
-              ดาวน์โหลด .txt
+            <button class="btn outline" name="download" value="1" type="submit" id="downloadBtn">
+              <span class="btn-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M7 10L12 15L17 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span>ดาวน์โหลด .txt</span>
             </button>
             <button class="btn ghost" id="resetBtn" type="button">
-              <span class="btn-icon">🗑️</span>
-              ล้าง
+              <span class="btn-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M3 6H5H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M8 6V4C8 3.46957 8.21071 2.96086 8.58579 2.58579C8.96086 2.21071 9.46957 2 10 2H14C14.5304 2 15.0391 2.21071 15.4142 2.58579C15.7893 2.96086 16 3.46957 16 4V6M19 6V20C19 20.5304 18.7893 21.0391 18.4142 21.4142C18.0391 21.7893 17.5304 22 17 22H7C6.46957 22 5.96086 21.7893 5.58579 21.4142C5.21071 21.0391 5 20.5304 5 20V6H19Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M10 11V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M14 11V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span>ล้าง</span>
             </button>
+          </div>
+          
+          <!-- Progress Bar -->
+          <div class="progress-bar" id="uploadProgress" style="display: none;">
+            <div class="progress-bar-fill" id="progressFill"></div>
           </div>
         </form>
       </div>
@@ -63,6 +122,10 @@
               <span class="btn-icon">🤖</span>
               สรุปด้วย AI
             </button>
+            <div class="tooltip">
+              <span class="btn-icon" style="color: var(--muted); cursor: help;">❓</span>
+              <span class="tooltiptext">AI จะสรุปเนื้อหาสำคัญให้อ่านง่ายขึ้น</span>
+            </div>
           </div>
         </div>
         
@@ -74,6 +137,10 @@
                 <span class="btn-icon">📋</span>
                 คัดลอก
               </button>
+              <div class="tooltip">
+                <span class="btn-icon" style="color: var(--muted); cursor: help;">ℹ️</span>
+                <span class="tooltiptext">คลิกเพื่อคัดลอกข้อความทั้งหมด</span>
+              </div>
             </div>
           </div>
           
@@ -102,6 +169,14 @@
                 <span class="btn-icon">💾</span>
                 ดาวน์โหลด
               </button>
+              <button class="btn ghost small" onclick="clearSummary()">
+                <span class="btn-icon">🗑️</span>
+                ล้าง
+              </button>
+              <div class="tooltip">
+                <span class="btn-icon" style="color: var(--muted); cursor: help;">ℹ️</span>
+                <span class="tooltiptext">คัดลอก ดาวน์โหลด หรือล้างสรุปที่ได้</span>
+              </div>
             </div>
           </div>
           
@@ -109,6 +184,14 @@
             <div class="stat-item">
               <span class="stat-label">⏱️ เวลาประมวลผล:</span>
               <span class="stat-value" id="processingTime">-</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">📊 ความยาวต้นฉบับ:</span>
+              <span class="stat-value" id="textLength">-</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">📝 ความยาวสรุป:</span>
+              <span class="stat-value" id="summaryLength">-</span>
             </div>
           </div>
           
@@ -129,7 +212,10 @@
       <footer>
         <div class="footer-content">
           <p>🚀 Data Science Lab</p>
-          <p>รองรับภาษาไทยและภาษาอังกฤษ | รองรับ PDF จากการสแกนด้วย OCR</p>
+          <p>จัดทำโดย Prapakorn Kanjina</p>
+          <p style="font-size: 12px; margin-top: 8px;">
+            รองรับไฟล์: PDF, DOCX, TXT, JPG, PNG, GIF | ใช้เทคโนโลยี OCR และ AI
+          </p>
         </div>
       </footer>
     </main>

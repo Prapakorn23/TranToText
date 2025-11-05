@@ -1,7 +1,7 @@
 import os
 from typing import Optional, Tuple
 
-from extractors.pdf_text_extractor import extract_text_from_pdf_bytes
+from extractors.pdf_text_extractor import extract_text_from_pdf_bytes, fix_thai_vowel_spacing
 from docx import Document
 import chardet
 
@@ -64,7 +64,10 @@ def _extract_text_from_image_bytes(file_bytes: bytes) -> str:
             # Fallback to English only
             text = pytesseract.image_to_string(image, lang='eng')
         
-        return text.strip()
+        # แก้ไขปัญหาสระ -ำ ที่มีช่องว่างเพิ่ม
+        text = fix_thai_vowel_spacing(text.strip())
+        
+        return text
         
     except ImportError:
         raise ValueError("OCR libraries not installed. Please install: pip install Pillow pytesseract")
